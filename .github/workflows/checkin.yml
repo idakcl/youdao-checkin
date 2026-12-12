@@ -1,0 +1,32 @@
+name: 有道云笔记每日签到
+on:
+  schedule:
+    - cron: "5 1 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  checkin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install --disable-pip-version-check requests
+      - name: 执行签到
+        env:
+          YOUDAO_COOKIE: ${{ secrets.YOUDAO_COOKIE }}
+        run: python checkin.py
+      - name: 提交签到历史
+        if: success()
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain sign-history.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add sign-history.json
+            git commit -m "记录签到历史"
+            git push
+          fi
